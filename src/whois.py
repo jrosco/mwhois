@@ -3,9 +3,9 @@
 import re
 import logging
 
-from whomap import WhoisServerMap
-import const as CONST
-from exception import WhoException
+from mwhois.whomap import WhoisServerMap
+import mwhois.const as CONST
+from mwhois.exception import WhoException
 
 
 class WhoisInfo(WhoisServerMap):
@@ -50,13 +50,9 @@ class WhoisInfo(WhoisServerMap):
             self.whoisserver = self.all_server_map[self.tld][list_number]
             self.logger.debug('return %s', self.whoisserver)
 
-        except WhoException:
+        except (KeyError, IndexError) as e:
+            raise WhoException('unable to map whois server for unknown tld %s' % self.tld)
 
-            if self.second_server is True:
-                self.logger.info("problem mapping second whois server")
-            else:
-                self.logger.info("problem mapping whois server with %s please use a different tld to search for.",
-                                 self.tld)
         return self.whoisserver
 
     def tld_not_found_text(self):
@@ -69,7 +65,7 @@ class WhoisInfo(WhoisServerMap):
 
             return self.not_found
 
-        except Exception, e:
+        except Exception as e:
 
             self.logger.error("dead domain text not found")
             raise WhoException(e)
@@ -82,7 +78,7 @@ class WhoisInfo(WhoisServerMap):
             self.exceeded = self.all_server_map[self.tld][3]
             self.logger.debug('return exceeded text = %s for tld %s', self.exceeded, self.tld)
 
-        except Exception, e:
+        except Exception as e:
 
             self.logger.debug("exceeded text not found")
             raise WhoException(e)
@@ -109,15 +105,13 @@ class WhoisInfo(WhoisServerMap):
 
         self.logger.debug('called get_tld_type()')
 
-        try:
+        tld_meta = self.all_server_map.get(self.tld)
 
-            self.tld_type = self.all_server_map[self.tld]
-            self.logger.debug('tld type is %s' % self.tld_type[4])
+        if tld_meta is None:
+            return None
 
-        #TODO Fix this exception handling
-        except:
-
-            pass
+        self.tld_type = tld_meta
+        self.logger.debug('tld type is %s' % self.tld_type[4])
 
         return self.tld_type[4]
 
@@ -132,33 +126,33 @@ class WhoisInfo(WhoisServerMap):
 
         self.logger.debug('called get_whois_attr()')
 
-        if self.get_tld_type() is CONST.GTLD_DONUTS:
+        if self.get_tld_type() == CONST.GTLD_DONUTS:
             self.tld = CONST.GTLD_DONUTS
-        elif self.get_tld_type() is CONST.GTLD_UNITED:
+        elif self.get_tld_type() == CONST.GTLD_UNITED:
             self.tld = CONST.GTLD_UNITED
-        elif self.get_tld_type() is CONST.GTLD_UNIREG:
+        elif self.get_tld_type() == CONST.GTLD_UNIREG:
             self.tld = CONST.GTLD_UNIREG
-        elif self.get_tld_type() is CONST.GTLD_RIGHTSIDE:
+        elif self.get_tld_type() == CONST.GTLD_RIGHTSIDE:
             self.tld = CONST.GTLD_RIGHTSIDE
 
         try:
 
-            if whois_attr is CONST.CDATE:
+            if whois_attr == CONST.CDATE:
                 whois_attr = self.all_info_map[self.tld][0]
 
-            elif whois_attr is CONST.EDATE:
+            elif whois_attr == CONST.EDATE:
                 whois_attr = self.all_info_map[self.tld][1]
 
-            elif whois_attr is CONST.UPDATE:
+            elif whois_attr == CONST.UPDATE:
                 whois_attr = self.all_info_map[self.tld][2]
 
-            elif whois_attr is CONST.REGISTRANT:
+            elif whois_attr == CONST.REGISTRANT:
                 whois_attr = self.all_info_map[self.tld][3]
 
-            elif whois_attr is CONST.NAMESERVER:
+            elif whois_attr == CONST.NAMESERVER:
                 whois_attr = self.all_info_map[self.tld][4]
 
-            elif whois_attr is CONST.WHOIS_STATUS:
+            elif whois_attr == CONST.WHOIS_STATUS:
                 whois_attr = self.all_info_map[self.tld][5]
 
             self.logger.debug('return %s', whois_attr)
@@ -168,8 +162,8 @@ class WhoisInfo(WhoisServerMap):
             for item in re.findall(whois_attr, self.response):
                 whois_attr_list.append(item)
 
-        except Exception, e:
-            self.logger.info('No attr %s', self.whois_attr)
+        except Exception as e:
+            self.logger.info('No attr %s', whois_attr)
             raise WhoException(e)
 
         return whois_attr_list

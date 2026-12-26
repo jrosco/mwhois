@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 
-import const as CONST
+import mwhois.const as CONST
 
 #domain whois server info found at http://www.iana.org/domains/root/db
 #gtld launch dates http://www.sedo.com/us/new-gtlds/gtld-launch-dates/
@@ -196,7 +196,7 @@ class WhoisServerMap(object):
                                           CONST.DONUTS_WHOIS_EXCEEDED_TXT, CONST.GTLD_DONUTS],
                                 'holdings': ['whois.donuts.co', '', 'Domain not found',
                                              CONST.DONUTS_WHOIS_EXCEEDED_TXT, CONST.GTLD_DONUTS],
-                                'kicthen': ['whois.donuts.co', '', 'Domain not found',
+                                'kitchen': ['whois.donuts.co', '', 'Domain not found',
                                             CONST.DONUTS_WHOIS_EXCEEDED_TXT, CONST.GTLD_DONUTS],
                                 'land': ['whois.donuts.co', '', 'Domain not found',
                                          CONST.DONUTS_WHOIS_EXCEEDED_TXT, CONST.GTLD_DONUTS],
@@ -235,7 +235,7 @@ class WhoisServerMap(object):
                                             CONST.DONUTS_WHOIS_EXCEEDED_TXT, CONST.GTLD_DONUTS],
                                 'support': ['whois.donuts.co', '', 'Domain not found',
                                             CONST.DONUTS_WHOIS_EXCEEDED_TXT, CONST.GTLD_DONUTS],
-                                'soultions': ['whois.donuts.co', '', 'Domain not found',
+                                'solutions': ['whois.donuts.co', '', 'Domain not found',
                                               CONST.DONUTS_WHOIS_EXCEEDED_TXT, CONST.GTLD_DONUTS],
                                 'tips': ['whois.donuts.co', '', 'Domain not found',
                                          CONST.DONUTS_WHOIS_EXCEEDED_TXT, CONST.GTLD_DONUTS],
