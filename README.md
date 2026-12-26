@@ -10,6 +10,17 @@ available to buy. (http://jrosco.github.io/mwhois)
 * To use the proxy feature you'll need the PySocks module installed
   (https://pypi.org/project/PySocks/)
 
+## TLD data
+
+The whois server/attribute maps and the email regex live in
+`src/data/tlds.json` and are loaded at import time by `mwhois.whomap`
+(no hard-coded data in Python). To report mwhois's coverage of the current
+IANA root-zone TLD list:
+
+```bash
+python scripts/iana_coverage.py --top 20
+```
+
 ## Install
 
 ```bash

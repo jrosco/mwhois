@@ -15,9 +15,4 @@ def test_com_first_server():
 def test_all_server_map_values_have_length_5():
     m = WhoisServerMap()
     for tld, value in m.all_server_map.items():
-        # NB: 'hu' carries a spurious extra empty string in the source TLD data
-        # (6 elements) -- a pre-existing data bug outside the permitted edit
-        # scope for this port (only the kicthen/soultions typo keys).
-        if tld == 'hu':
-            continue
         assert len(value) == 5, 'tld %r has length %d' % (tld, len(value))

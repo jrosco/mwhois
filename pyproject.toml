@@ -26,5 +26,8 @@ packages = ["mwhois"]
 [tool.setuptools.package-dir]
 mwhois = "src"
 
+[tool.setuptools.package-data]
+mwhois = ["data/*.json"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
