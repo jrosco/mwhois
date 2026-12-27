@@ -1,92 +1,59 @@
-# """Get the whois server url by providing a domain name"""
-# from mwhois.whois import WhoisInfo
-#   
+"""Runnable examples for mwhois 1.0.0.
+
+Each section is independent -- uncomment/run the one you need, or run this
+file as-is from the repo root to exercise the multi-search path against a
+small list (a real but short whois query, spaced out to be polite).
+
+Single-search and file-wordlist examples touch the live whois servers, so
+they are shown as commented snippets rather than run on import.
+"""
+
+import mwhois.const as CONST
+from mwhois.whois import WhoisInfo
+from mwhois.whosearch import WhoisSearch
+
+
+def lookup_available_example():
+    """Search a wordlist (or list) and print status for each domain."""
+    # A file path works too: wordlist='files/wordlist-sample'
+    words = ['doesnotexist123', 'google']
+
+    m = WhoisSearch(tld='com', wordlist=words, deadonly=False, time_to_sleep=1)
+
+    for status, domain in m.whois_multi_search():
+        if status == CONST.DOMAIN_ALIVE:
+            print('%-32s %s' % (domain, 'TAKEN'))
+        elif status == CONST.DOMAIN_DEAD:
+            print('%-32s %s' % (domain, 'AVAILABLE'))
+        elif status == CONST.DOMAIN_SEARCH_EXCEEDED:
+            print('%-32s %s' % (domain, 'RATE-LIMITED (try again later)'))
+        else:
+            print('%-32s %s' % (domain, 'UNKNOWN'))
+
+
+# --- Sketches (not run on import) -------------------------------------------
+
+# """Look up whois server host for a domain (no network)."""
 # w = WhoisInfo()
-# w.domain = "on.net"
-# whoisserver = w.get_whois_server()
-# print(whoisserver)
-#   
-#   
-# """Get 'not found' text on whois server by providing a domain name"""
-# from mwhois.whois import WhoisInfo
-#  
-# w2 = WhoisInfo()
-# w2.domain = "ping.net"
-# w2.get_domain_tld()
-# txt = w2.tld_not_found_text()
-# print(txt)
-#  
-# """Get 'not found' text on whois server by providing a tld .e.g .com)"""
-# from mwhois.whois import WhoisInfo
-#  
-# w3 = WhoisInfo()
-# w3.tld = "jp"
-# txt2 = w3.tld_not_found_text()
-# print(txt2)
-#  
-# """Single domain search"""
-# from mwhois.whosearch import WhoisSearch
-# import mwhois.const as CONST
-#
-# s = WhoisSearch(dname='iama.ninja', debug=False)
-# """ Enable proxy below by setting s.connection.proxy to True """
-# s.connection.proxy = False
-# s.connection.proxy_host = '127.0.0.1'
-# s.connection.proxy_port = 8080
-# s.connection.proxy_type = CONST.PROXY_TYPE_SOCKS5
+# w.domain = 'example.com'
+# print(w.get_whois_server())
+
+
+# """Single-domain search (network)."""
+# s = WhoisSearch(dname='example.com', debug=False)
 # s.whois_search()
 # print(s.response())
-# #
-# """Print Whois attributes returned as a list"""
 # print(s.creation_date())
 # print(s.expiry_date())
-# print(s.update_date())
-# print(s.registrant())
 # print(s.nameservers())
-# print(s.emails())
-#  
-# """ Search for multiple domains """
-#from mwhois.whosearch import WhoisSearch
-#      
-#domain_list = ['google','doesnotexist123','yahoo']
-#  
-# """ deadonly will only show dead domains if set to true otherwise all domains are shown """
-#m = WhoisSearch(tld='org',wordlist=domain_list, deadonly=False)
-# multi = m.whois_multi_search()
-#     
-# """Returns True(1) if found or False(0) is not found"""
-# for i in multi:
-#     print i
-#
-# """ Your can also use a file as a wordlist """
-# from mwhois.whosearch import WhoisSearch
-# 
-# m = WhoisSearch(debug=False)
-# m.tld='com'
-# m.wordlist='./wordlist.txt'
-# 
-# txt_file = m.whois_multi_search()
-# 
-# """ Loop over txt_file generator and print list results containing ['status value', 'domain name']""" 
-# for x in txt_file:
-#      
-#     domain = x[1]
-#      
-#     if x[0] == 1:
-#         status = 'taken'
-#     else:
-#         status = 'not taken'
-#      
-#     print('Domain %s is %s ' % (domain, status))
-#      
-# """ Loop over txt_file generator and print whois attributes"""
-# for x in txt_file:
-#     
-#     domain = x[1]
-#     
-#     try: 
-#         date = m.creation_date()[0]
-#     except:
-#         date = 'N/A'
-#         
-#     print('Domain %s has creation date %s' % (domain, date))
+
+
+# """Multi-domain search from a file (network)."""
+# m = WhoisSearch(tld='com', wordlist='files/wordlist-sample', deadonly=True)
+# for status, domain in m.whois_multi_search():
+#     # deadonly=True shows only available domains
+#     print(domain)
+
+
+if __name__ == '__main__':
+    lookup_available_example()
