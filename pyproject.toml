@@ -4,11 +4,11 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mwhois"
-version = "0.2.0"
+version = "1.0.0"
 description = "A small Python whois search module capable of finding multiple available domains via a file or list type."
 readme = "README.md"
 requires-python = ">=3.8"
-license = { text = "GPL" }
+license = "MIT"
 authors = [
     { name = "Joel Cumberland", email = "joel_c@zoho.com" },
 ]
