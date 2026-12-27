@@ -1,13 +1,12 @@
 #!/usr/bin/env python 
 
 import logging
-from types import ListType
 
 from mwhois.whoconnect import WhoisServerConnection
 from mwhois.whois import WhoisInfo
-from mwhois.exception import *
+from mwhois.exception import WhoException
 import mwhois.const as CONST
-import util
+from mwhois import util
 
 
 class WhoisSearch():
@@ -25,11 +24,6 @@ class WhoisSearch():
         self.whois_info = WhoisInfo()
         self.connection = WhoisServerConnection(self.whois_info)
 
-        if self.debug is True:
-            logging.basicConfig(level=logging.DEBUG)
-        else: 
-            logging.basicConfig(level=logging.INFO)
-            
         self.logger = logging.getLogger(__name__)
         self.logger.debug('constructor: __init__()')
 
@@ -49,24 +43,24 @@ class WhoisSearch():
 
         try:
             self.connection.connection()
-        except WhoException, e:
+        except WhoException as e:
             self.logger.info('connection issue [ %s ]' % e)
             self.whois_info.second_server = True
             self.whois_server = self.whois_info.get_whois_server()
         
         status = self.whois_info.is_domain_alive()
         
-        if status is CONST.DOMAIN_SEARCH_EXCEEDED and self.connection.no_of_attempts is not 1 \
-                or status is CONST.DOMAIN_STATUS_UNKNOWN:
+        if status == CONST.DOMAIN_SEARCH_EXCEEDED and self.connection.no_of_attempts != 1 \
+                or status == CONST.DOMAIN_STATUS_UNKNOWN:
 
-            if status is CONST.DOMAIN_SEARCH_EXCEEDED:
+            if status == CONST.DOMAIN_SEARCH_EXCEEDED:
                 self.logger.debug('lets try a another server shall we. Attempts = %s', self.connection.no_of_attempts)
                 self.whois_info.second_server = True
 
             self.connection.no_of_attempts = 1
             self.connection.connection()
         
-        if status is CONST.DOMAIN_DEAD:
+        if status == CONST.DOMAIN_DEAD:
             
             return "No information about domain %s" % self.dname
         
@@ -81,7 +75,7 @@ class WhoisSearch():
         self.whois_info.tld = self.tld
         self.connection.sleep = self.sleep
         
-        if type(self.wordlist) is ListType:
+        if isinstance(self.wordlist, list):
             self.logger.debug('ok it\'s not a file object must be a list type. ')
             search_list = self.wordlist
         else:
@@ -99,17 +93,17 @@ class WhoisSearch():
 
             try:
                 self.connection.connection()
-            except WhoException, e:
+            except WhoException as e:
                 self.logger.info('connection issue [ %s ]' % e)
                 self.whois_info.second_server = True
                 self.whois_server = self.whois_info.get_whois_server()
             
             alive = self.whois_info.is_domain_alive()
             
-            if alive is CONST.DOMAIN_SEARCH_EXCEEDED and self.connection.no_of_attempts is not 1 \
-                    or alive is CONST.DOMAIN_STATUS_UNKNOWN:
+            if alive == CONST.DOMAIN_SEARCH_EXCEEDED and self.connection.no_of_attempts != 1 \
+                    or alive == CONST.DOMAIN_STATUS_UNKNOWN:
 
-                if alive is CONST.DOMAIN_SEARCH_EXCEEDED:
+                if alive == CONST.DOMAIN_SEARCH_EXCEEDED:
                     self.whois_info.second_server = True
                     self.whois_server = self.whois_info.get_whois_server()
 
@@ -117,22 +111,22 @@ class WhoisSearch():
                 self.connection.connection()
                 alive = self.whois_info.is_domain_alive()
 
-            elif alive is CONST.DOMAIN_SEARCH_EXCEEDED and self.connection.no_of_attempts is 1:
+            elif alive == CONST.DOMAIN_SEARCH_EXCEEDED and self.connection.no_of_attempts == 1:
                 self.logger.info("sorry your out of luck, you have been denied by both whois servers")
                 d_list = [CONST.DOMAIN_SEARCH_EXCEEDED, self.whois_info.domain]
                 yield d_list
 
-            if alive is CONST.DOMAIN_DEAD:
+            if alive == CONST.DOMAIN_DEAD:
                 d_list = [CONST.DOMAIN_DEAD, self.whois_info.domain]
                 yield d_list
-            elif alive is CONST.DOMAIN_ALIVE and self.deadonly is False or self.deadonly is None:
+            elif (alive == CONST.DOMAIN_ALIVE and self.deadonly is False) or self.deadonly is None:
                 d_list = [CONST.DOMAIN_ALIVE, self.whois_info.domain]
                 yield d_list
-            elif alive is CONST.DOMAIN_STATUS_UNKNOWN and self.deadonly is False or self.deadonly is None:
+            elif (alive == CONST.DOMAIN_STATUS_UNKNOWN and self.deadonly is False) or self.deadonly is None:
                 d_list = [CONST.DOMAIN_STATUS_UNKNOWN, self.whois_info.domain]
                 yield d_list
 
-        if type(search_list) is ListType:
+        if isinstance(search_list, list):
             return
         else:
             self.logger.debug('closing file object')
@@ -158,14 +152,13 @@ class WhoisSearch():
             except WhoException:
                 d_list.append(line)
         
-        if type(search_list) is ListType:
+        if isinstance(search_list, list):
             pass
         else:
             search_list.close()
         
         self.wordlist = d_list
-        x = self.whois_multi_search
-        return x     
+        return self.whois_multi_search()     
 
     def get_tld_type(self):
         

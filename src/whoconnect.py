@@ -3,7 +3,7 @@
 import socket
 import time
 import logging
-from exception import WhoException
+from mwhois.exception import WhoException
 
 
 class WhoisServerConnection():
@@ -36,7 +36,7 @@ class WhoisServerConnection():
                 socks.set_default_proxy(proxy_type=self.proxy_type, addr=self.proxy_host, port=self.proxy_port,
                                         username=self.proxy_user, password=self.proxy_password)
                 socket.socket = socks.socksocket
-            except socket.error, e:
+            except socket.error as e:
                 raise WhoException(e)
 
         if str(self.whoinfo.whoisserver):
@@ -44,64 +44,42 @@ class WhoisServerConnection():
             self.logger.debug('sleep for %f', self.sleep)
             time.sleep(self.sleep)
 
+            sock = None
             try:
 
-                try:
-                    self.logger.debug('socket: creating socket: fingers crossed ')
-                    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM, 0)
+                self.logger.debug('socket: creating socket: fingers crossed ')
+                sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM, 0)
 
-                    self.logger.debug('socket: %s', sock)
+                self.logger.debug('socket: %s', sock)
 
-                    self.logger.debug('socket time value: %s', self.timeout)
-                    sock.settimeout(self.timeout)
+                self.logger.debug('socket time value: %s', self.timeout)
+                sock.settimeout(self.timeout)
 
-                finally:
-                    """ Reset the proxy """
-                    try:socks.socksocket.default_proxy = None
-                    except:pass
+                self.logger.debug('connecting to server: %s', self.whoinfo.whoisserver)
+                sock.connect((self.whoinfo.whoisserver, 43))
 
-                try:
-                    self.logger.debug('connecting to server: %s', self.whoinfo.whoisserver)
-                    str(self.whoinfo.whoisserver)
-                    sock.connect((self.whoinfo.whoisserver, 43))
+                self.logger.debug('socket: now sending data to server (data:%s)', self.whoinfo.domain)
+                sock.send((self.whoinfo.domain + '\r\n').encode('utf-8'))
 
-                finally:
-                    """ Reset the proxy """
-                    try:socks.socksocket.default_proxy = None
-                    except:pass
+                self.logger.debug('socket: lets clear self.response so we get fresh data')
+                self.whoinfo.response = ''
 
-                try:
-                    self.logger.debug('socket: now sending data to server (data:%s)', self.whoinfo.domain)
-                    sock.send(self.whoinfo.domain + '\r\n')
+                while True:
+                    data = sock.recv(4096)
+                    if isinstance(data, bytes):
+                        data = data.decode('utf-8', 'ignore')
+                    self.logger.debug('socket: receiving data')
+                    self.whoinfo.response += data
+                    if data == '':
+                        self.logger.debug('socket: end of data sequence')
+                        break
 
-                finally:
-                    """ Reset the proxy """
-                    try:socks.socksocket.default_proxy = None
-                    except:pass
-
-                try:
-
-                    self.logger.debug('socket: lets clear self.response so we get fresh data')
-                    self.whoinfo.response = ''
-
-                    while True:
-                        data = sock.recv(4096)
-                        self.logger.debug('socket: receiving data')
-                        self.whoinfo.response += data
-                        if data == '':
-                            self.logger.debug('socket: end of data sequence')
-                            break
-
-                    self.logger.debug('socket: closing socket object %s', sock)
-                    sock.close()
-
-                finally:
-                    """ Reset the proxy """
-                    try:socks.socksocket.default_proxy = None
-                    except:pass
+                self.logger.debug('socket: closing socket object %s', sock)
+                sock.close()
 
             except socket.error as e:
-                sock.close()
+                if sock is not None:
+                    sock.close()
                 raise WhoException(e)
         else:
                 self.logger.debug('no whois server is set :( ')

@@ -1,46 +1,76 @@
 #!/usr/bin/env python
+"""Background worker thread for the mwhois GUI.
 
-from threading import *
+Runs the (network-bound) whois lookups off the wx main thread. UI updates are
+pushed through a caller-supplied ``emit`` callback, which the GUI wraps in
+``wx.CallAfter`` so all widget mutation happens on the main thread only. This
+module is deliberately wx-free so its logic can be exercised headless.
+
+``data`` is:
+  * a domain string for ``CONST.SINGLE_TYPE``,
+  * a ``(tld, wordlist, output_path)`` tuple for the multi-search types.
+"""
+
+import threading
+
 from mwhois.whosearch import WhoisSearch
 import mwhois.const as CONST
 
-class WorkerThread(Thread):
-    
-    def __init__(self, type, data, obj):
-        Thread.__init__(self)
-        self._want_abort = 0
-        self.type = type
+
+class WorkerThread(threading.Thread):
+
+    def __init__(self, search_type, data, emit, on_done=None):
+        super().__init__()
+        self.daemon = True
+        self._want_abort = False
+        self.type = search_type
         self.data = data
-        self.obj = obj
-        
+        self.emit = emit          # thread-safe sink for output lines
+        self.on_done = on_done    # optional callback, invoked once on finish
         self.start()
 
-    def run(self):
-        
-        if self.type == CONST.SINGLE_TYPE:
-            search = WhoisSearch()
-            search.dname = self.data
-            search.whois_search()
-            self.obj.SetValue(search.response())
-            
-        else:
-            self.tld = self.data[0]
-            self.wordlist = self.data[1]
-            self.domainlist = self.data[2]
-            
-            mwhois = WhoisSearch(None, self.tld, self.wordlist, self.domainlist,self.obj)
-            if self.type == CONST.BASIC_TYPE:
-                mwhois.whois_multi_search()
-            else:
-                mwhois.advance_search()
-                
     def abort(self):
-        print "Stopping Thread"
-        self.daemon = True
+        self._want_abort = True
 
+    def run(self):
+        try:
+            if self.type == CONST.SINGLE_TYPE:
+                self._run_single(self.data)
+            else:
+                self._run_multi(self.data)
+        finally:
+            if self.on_done is not None:
+                self.on_done()
 
-class Controller():
-    
-    def __init__(self):
-        
-        return
+    # -- single -------------------------------------------------------------
+    def _run_single(self, domain):
+        search = WhoisSearch(dname=domain)
+        search.whois_search()
+        self.emit(search.response())
+
+    # -- multi --------------------------------------------------------------
+    def _run_multi(self, data):
+        tld, wordlist, output_path = data
+        search = WhoisSearch(tld=tld, wordlist=wordlist)
+
+        statuses = {
+            CONST.DOMAIN_ALIVE: 'TAKEN',
+            CONST.DOMAIN_DEAD: 'AVAILABLE',
+            CONST.DOMAIN_SEARCH_EXCEEDED: 'RATE-LIMITED',
+            CONST.DOMAIN_STATUS_UNKNOWN: 'UNKNOWN',
+        }
+
+        lines = []
+        for status, domain in search.whois_multi_search():
+            if self._want_abort:
+                self.emit('Aborted.\n')
+                return
+            label = statuses.get(status, 'UNKNOWN')
+            self.emit('%s  %s\n' % (domain, label))
+            lines.append('%s,%s' % (domain, label))
+
+        if output_path:
+            with open(output_path, 'w', encoding='utf-8') as f:
+                f.write('\n'.join(lines))
+                if lines:
+                    f.write('\n')

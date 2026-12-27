@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mwhois"
+version = "1.0.0"
+description = "A small Python whois search module capable of finding multiple available domains via a file or list type."
+readme = "README.md"
+requires-python = ">=3.8"
+license = "MIT"
+authors = [
+    { name = "Joel Cumberland", email = "joel_c@zoho.com" },
+]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+]
+
+[project.urls]
+Homepage = "http://jrosco.github.io/mwhois/"
+
+[tool.setuptools]
+packages = ["mwhois"]
+
+[tool.setuptools.package-dir]
+mwhois = "src"
+
+[tool.setuptools.package-data]
+mwhois = ["data/*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

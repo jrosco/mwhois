@@ -1,13 +1,22 @@
 #!/usr/bin/env python
+"""mwhois GUI (wxPython 4 / Phoenix).
 
-from mthread import *
-import mwhois.const as CONST
+Run from this directory (``python mgui.py``) with ``mwhois`` and ``wxPython``
+installed. All whois lookups run on a background ``WorkerThread``; UI updates
+are marshalled back onto the main thread via ``wx.CallAfter``.
+"""
+
+import os
 import tempfile
-import threading
+
 import wx
+
+from mthread import WorkerThread
+import mwhois.const as CONST
 
 # begin wxGlade: extracode
 # end wxGlade
+
 
 class AboutDialog(wx.Dialog):
     def __init__(self, *args, **kwds):
@@ -16,14 +25,14 @@ class AboutDialog(wx.Dialog):
         wx.Dialog.__init__(self, *args, **kwds)
         self.bitmap_1 = wx.StaticBitmap(self, -1, wx.NullBitmap)
         self.label_txt = wx.StaticText(self, -1, "Author: Joel Cumberland\n" \
-            "Version: 0.1.10a Alpha\n" \
+            "Version: 1.0.0\n" \
             "Website: jrosco.github.io/mwhois/\n" \
             "Email: joel_c@zoho.com")
         self.button_close = wx.Button(self, -1, "Close")
-        
+
         self.__set_properties()
         self.__do_layout()
-         
+
         self.Bind(wx.EVT_BUTTON, self.close_app, self.button_close)
         # end wxGlade
 
@@ -46,17 +55,13 @@ class AboutDialog(wx.Dialog):
         sizer_12.Fit(self)
         self.Layout()
         # end wxGlade
-    
-    def close_app(self, event): # wxGlade: MyApp.<event_handler>
-        
-        #wx.Window.Close(self, force=False)
-        wx.Dialog.Close(self, force=True);
+
+    def close_app(self, event):  # wxGlade: MyApp.<event_handler>
+        self.Close()
         # end of class AboutDialog
 
 
 class MyApp(wx.Frame):
-    
-        
     def __init__(self, *args, **kwds):
         # begin wxGlade: MyApp.__init__
         kwds["style"] = wx.DEFAULT_FRAME_STYLE
@@ -66,23 +71,23 @@ class MyApp(wx.Frame):
         self.notebook_1_pane = wx.Panel(self.notebook_1, -1)
         self.sizer_5_staticbox = wx.StaticBox(self.notebook_1_pane_2, -1, "mwhois")
         self.sizer_1_staticbox = wx.StaticBox(self.notebook_1_pane, -1, "mwhois")
-        
+
         # Menu Bar
         self.mwhois_top_menubar = wx.MenuBar()
         wxglade_tmp_menu = wx.Menu()
         self.close = wx.MenuItem(wxglade_tmp_menu, wx.NewId(), "Close", "", wx.ITEM_NORMAL)
-        wxglade_tmp_menu.AppendItem(self.close)
+        wxglade_tmp_menu.Append(self.close)
         self.mwhois_top_menubar.Append(wxglade_tmp_menu, "File")
         wxglade_tmp_menu = wx.Menu()
         self.about = wx.MenuItem(wxglade_tmp_menu, wx.NewId(), "About", "", wx.ITEM_NORMAL)
-        wxglade_tmp_menu.AppendItem(self.about)
+        wxglade_tmp_menu.Append(self.about)
         self.mwhois_top_menubar.Append(wxglade_tmp_menu, "Help")
         self.SetMenuBar(self.mwhois_top_menubar)
         # Menu Bar end
         self.single_lbl = wx.StaticText(self.notebook_1_pane, -1, "Enter domain Name:", style=wx.ALIGN_CENTRE)
         self.single_txt = wx.TextCtrl(self.notebook_1_pane, -1, "", style=wx.TE_PROCESS_ENTER)
         self.single_button = wx.Button(self.notebook_1_pane, -1, "Single Search")
-        self.single_txt_area = wx.TextCtrl(self.notebook_1_pane, -1, "", style=wx.TE_MULTILINE|wx.TE_READONLY)
+        self.single_txt_area = wx.TextCtrl(self.notebook_1_pane, -1, "", style=wx.TE_MULTILINE | wx.TE_READONLY)
         self.single_quit_btn = wx.Button(self.notebook_1_pane, -1, "Quit")
         self.input_lbl = wx.StaticText(self.notebook_1_pane_2, -1, "Input Wordlist:")
         self.input_txt = wx.TextCtrl(self.notebook_1_pane_2, -1, "", style=wx.TE_PROCESS_ENTER)
@@ -116,9 +121,7 @@ class MyApp(wx.Frame):
     def __set_properties(self):
         # begin wxGlade: MyApp.__set_properties
         self.SetTitle("mwhois")
-        _icon = wx.EmptyIcon()
-        #_icon.CopyFromBitmap(wx.Bitmap("D:\\My Documents\\development\\xwh0i5\\media\\icon.ico", wx.BITMAP_TYPE_ANY))
-        self.SetIcon(_icon)
+        self.SetIcon(wx.Icon())
         self.SetSize((550, 642))
         self.single_lbl.SetMinSize((130, 14))
         self.single_lbl.SetFont(wx.Font(8, wx.DEFAULT, wx.NORMAL, wx.BOLD, 0, ""))
@@ -138,9 +141,9 @@ class MyApp(wx.Frame):
         self.tld_lbl.SetMinSize((80, 13))
         self.tld_lbl.SetFont(wx.Font(8, wx.DEFAULT, wx.NORMAL, wx.BOLD, 0, ""))
         self.tld_combo.SetMinSize((50, 21))
-        self.tld_combo.SetForegroundColour(wx.SystemSettings_GetColour(wx.SYS_COLOUR_DESKTOP))
+        self.tld_combo.SetForegroundColour(wx.SystemSettings.GetColour(wx.SYS_COLOUR_DESKTOP))
         self.tld_combo.SetSelection(-1)
-        self.adv_txt_area.SetMinSize((524,440))
+        self.adv_txt_area.SetMinSize((524, 440))
         self.adv_txt_area.SetBackgroundColour(wx.Colour(0, 0, 0))
         self.adv_txt_area.SetForegroundColour(wx.Colour(0, 255, 0))
         self.adv_txt_area.SetFont(wx.Font(10, wx.MODERN, wx.NORMAL, wx.NORMAL, 0, "Arial"))
@@ -159,9 +162,9 @@ class MyApp(wx.Frame):
         sizer_1 = wx.StaticBoxSizer(self.sizer_1_staticbox, wx.VERTICAL)
         sizer_3 = wx.BoxSizer(wx.VERTICAL)
         sizer_2 = wx.BoxSizer(wx.HORIZONTAL)
-        sizer_2.Add(self.single_lbl, 0, wx.ALIGN_RIGHT|wx.ALIGN_CENTER_HORIZONTAL|wx.ALIGN_CENTER_VERTICAL, 0)
+        sizer_2.Add(self.single_lbl, 0, wx.ALIGN_CENTER_VERTICAL, 0)
         sizer_2.Add(self.single_txt, 0, 0, 0)
-        sizer_2.Add(self.single_button, 0, wx.ALIGN_RIGHT, 0)
+        sizer_2.Add(self.single_button, 0, 0, 0)
         sizer_1.Add(sizer_2, 0, 0, 0)
         sizer_3.Add(self.single_txt_area, 60, wx.EXPAND, 0)
         sizer_3.Add(self.single_quit_btn, 0, wx.ALIGN_RIGHT, 0)
@@ -182,8 +185,8 @@ class MyApp(wx.Frame):
         sizer_6.Add(sizer_9, 1, wx.EXPAND, 0)
         sizer_11.Add(self.adv_txt_area, 60, wx.EXPAND, 0)
         sizer_6.Add(sizer_11, 0, wx.EXPAND, 0)
-        sizer_10.Add(self.begin_btn, 0, wx.ALIGN_RIGHT|wx.ALIGN_BOTTOM, 0)
-        sizer_10.Add(self.adv_quit_btn, 0, wx.ALIGN_RIGHT|wx.ALIGN_BOTTOM, 0)
+        sizer_10.Add(self.begin_btn, 0, wx.ALIGN_BOTTOM, 0)
+        sizer_10.Add(self.adv_quit_btn, 0, wx.ALIGN_BOTTOM, 0)
         sizer_6.Add(sizer_10, 1, wx.ALIGN_RIGHT, 0)
         sizer_5.Add(sizer_6, 10, 0, 0)
         self.notebook_1_pane_2.SetSizer(sizer_5)
@@ -194,106 +197,93 @@ class MyApp(wx.Frame):
         self.Layout()
         self.Centre()
         # end wxGlade
-        
+
         # And indicate we don't have a worker thread yet
         self.worker = None
-    
-    def open_file(self, event): # wxGlade: MyApp.<event_handler>
-        
-        self.dialog = wx.FileDialog (None, style=wx.OPEN)
-        
-        if self.dialog.ShowModal() == wx.ID_OK:
-           self.input_txt.SetValue(self.dialog.GetPath())
-        else:
-            self.dialog.Destroy()
 
-
-    def save_file(self, event): # wxGlade: MyApp.<event_handler>
-        
-        self.dialog = wx.FileDialog (None, style=wx.SAVE)
-        if self.dialog.ShowModal() == wx.ID_OK:
-           self.save_txt.SetValue(self.dialog.GetPath())
-        else:
-           self.dialog.Destroy()
-
-
-    def adv_search(self, event): # wxGlade: MyApp.<event_handler>
-        
-        return
-
-    def get_tld(self, event): # wxGlade: MyApp.<event_handler>
-        
-        return
-    
-    def single_search(self, event): # wxGlade: MyApp.<event_handler>
-       
-        self.domain = self.single_txt.GetValue()
-        self.single_txt_area.Clear()
-        self.type = CONST.SINGLE_TYPE
-        
-        if len(self.domain) == 0:
-             wx.MessageBox('Please Enter a Domain Name', 'Error', wx.OK | wx.ICON_ERROR)
-        
-        if not self.worker and len(self.domain) != 0:
-            self.worker = WorkerThread(self.type,self.domain,self.single_txt_area)
-         
+    def _worker_done(self):
         self.worker = None
 
-    def multi_search(self, event): # wxGlade: MyApp.<event_handler>
-        
-        self.wordlist = self.input_txt.GetValue()
-        self.domainlist = self.save_txt.GetValue()
-        self.tld = self.tld_combo.GetValue()
+    def open_file(self, event):  # wxGlade: MyApp.<event_handler>
+        dialog = wx.FileDialog(self, style=wx.FD_OPEN)
+        if dialog.ShowModal() == wx.ID_OK:
+            self.input_txt.SetValue(dialog.GetPath())
+        dialog.Destroy()
+
+    def save_file(self, event):  # wxGlade: MyApp.<event_handler>
+        dialog = wx.FileDialog(self, style=wx.FD_SAVE)
+        if dialog.ShowModal() == wx.ID_OK:
+            self.save_txt.SetValue(dialog.GetPath())
+        dialog.Destroy()
+
+    def adv_search(self, event):  # wxGlade: MyApp.<event_handler>
+        return
+
+    def get_tld(self, event):  # wxGlade: MyApp.<event_handler>
+        return
+
+    def single_search(self, event):  # wxGlade: MyApp.<event_handler>
+        self.domain = self.single_txt.GetValue().strip()
+        if not self.domain:
+            wx.MessageBox('Please Enter a Domain Name', 'Error', wx.OK | wx.ICON_ERROR)
+            return
+        if self.worker is not None:
+            return
+
+        self.single_txt_area.Clear()
+        self.worker = WorkerThread(
+            CONST.SINGLE_TYPE,
+            self.domain,
+            lambda text: wx.CallAfter(self.single_txt_area.SetValue, text),
+            on_done=lambda: wx.CallAfter(self._worker_done),
+        )
+
+    def multi_search(self, event):  # wxGlade: MyApp.<event_handler>
+        self.wordlist = self.input_txt.GetValue().strip()
+        self.domainlist = self.save_txt.GetValue().strip()
+        self.tld = self.tld_combo.GetValue().strip() or CONST.DEFAULT_TLD
+
         self.adv_txt_area.Clear()
         self.adv_txt_area.AppendText("Performing a multi domain search\n\n")
-        
-        if len(self.domainlist) == 0:
-            tmp_dir = tempfile.gettempdir()
-            self.domainlist = tmp_dir+"/mwhois_output.txt"
-            
-        if len(self.wordlist) == 0:
+
+        if not self.wordlist:
             wx.MessageBox('Please Enter Files', 'Error', wx.OK | wx.ICON_ERROR)
-        else:
-            
-            self.domain_array = ([self.tld, self.wordlist, self.domainlist])
-            
-            if self.adv_chkbox.GetValue() == True:
-                self.type = CONST.ADV_TYPE
-            else:
-                self.type = CONST.BASIC_TYPE
-            if not self.worker:
-                self.worker = WorkerThread(self.type,self.domain_array,self.adv_txt_area)
-        
-            self.worker = None
+            return
+        if self.worker is not None:
+            return
 
+        if not self.domainlist:
+            self.domainlist = os.path.join(tempfile.gettempdir(), "mwhois_output.txt")
 
-    def close_app(self, event): # wxGlade: MyApp.<event_handler> 
-        
-        #print "Closing App"
-        wx.Window.Close(self, force=False)
-        #self.worker.abort
-        
-    def about_diag(self, event): # wxGlade: MyApp.<event_handler>
-        about = wx.PySimpleApp(0)
-        about_frame = AboutDialog(None, -1, "")
-        #app.SetTopWindow(about_frame)
-        about_frame.Show()
-        about.MainLoop()
+        self.type = CONST.ADV_TYPE if self.adv_chkbox.GetValue() else CONST.BASIC_TYPE
+
+        self.worker = WorkerThread(
+            self.type,
+            (self.tld, self.wordlist, self.domainlist),
+            lambda text: wx.CallAfter(self.adv_txt_area.AppendText, text),
+            on_done=lambda: wx.CallAfter(self._worker_done),
+        )
+
+    def close_app(self, event):  # wxGlade: MyApp.<event_handler>
+        if self.worker is not None:
+            self.worker.abort()
+        self.Close()
+
+    def about_diag(self, event):  # wxGlade: MyApp.<event_handler>
+        AboutDialog(self, -1, "").ShowModal()
 
 # end of class MyApp
 
-class StartGUI():
-        
+
+class StartGUI:
     def main(self):
-        try:
-            app = wx.PySimpleApp(0)
-            wx.InitAllImageHandlers()
-            mwhois_frame = MyApp(None, -1, "")
-            app.SetTopWindow(mwhois_frame)
-            mwhois_frame.Show()
-            app.MainLoop()
-        except Exception, e:
-            print e
-            
+        app = wx.App(False)
+        wx.InitAllImageHandlers()
+        frame = MyApp(None, -1, "")
+        app.SetTopWindow(frame)
+        frame.Show()
+        app.MainLoop()
+
+
 if __name__ == "__main__":
-        StartGUI().main()
+    StartGUI().main()

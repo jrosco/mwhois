@@ -1,7 +1,6 @@
 #!/usr/bin/env python
 
 import time
-import exception
 
 
 class MWhoisUtil():
@@ -27,7 +26,7 @@ class MWhoisUtil():
         for date_format in known_formats:
             try:
                 return time.strptime(date_str.strip(), date_format)
-            except ValueError, e:
+            except ValueError as e:
                 pass
 
         return

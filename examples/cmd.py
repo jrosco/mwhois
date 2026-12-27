@@ -1,6 +1,6 @@
-import getpass
-from optparse import OptionParser
+import re
 import sys
+from optparse import OptionParser
 
 import mwhois.const as CONST
 from mwhois.whosearch import WhoisSearch
@@ -24,15 +24,8 @@ class CLDisplay:
                 
     """Counts the number of lines in a file for the progress_bar()"""
     def count_lines(self, file):
-        linecount = 0
-        f = open(file)
-        it = iter(f)
-        try: 
-            while it.next():
-                linecount += 1
-        except StopIteration:
-                    pass
-        return linecount
+        with open(file) as f:
+            return sum(1 for _line in f)
     
     """Indents the command line CLDisplay to make it look pretty"""
     def format_this(self, word, indent):
@@ -42,9 +35,8 @@ class CLDisplay:
         format = whitespace * num
         return format
     
-    def remove_whitespace(self, str):
-        self.str = re.sub("\s+", "", str)
-        return self.str
+    def remove_whitespace(self, string):
+        return re.sub(r"\s+", "", string)
         
     def format_output(self,output):
          
@@ -79,7 +71,7 @@ def main():
     parser = OptionParser(usage=usage)
 
     try:
-        parser.add_option("-t", "--tld", action="store", type="string", dest="tld",
+        parser.add_option("-t", "--tld", action="store", type="string", dest="tld", default=CONST.DEFAULT_TLD,
                           help="--tld com/net/org/biz/edu/info - Search for these TLD's (Only use one of these tlds for each whois search")
         #parser.add_option("-s", "--single", action="store_true", dest="single", help="Single domain search")
  #       parser.add_option("-a", "--advance", action="store_true", dest="advance", help="Advanced domain search")
@@ -157,8 +149,8 @@ def main():
                 #cl_txt = cl.format_this(i,30)
                 print(cl.format_output(i))
 
-    except IOError as (errno, strerror):
-        print("\nI/O error({0}): {1}".format(errno, strerror) +"\n")
+    except IOError as e:
+        print("\nI/O error({0}): {1}\n".format(e.errno, e.strerror))
         print(parser.get_usage())
         sys.exit()
     
